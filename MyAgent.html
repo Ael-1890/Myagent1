@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a6df4">
+<title>My Agent</title>
+<style>
+:root{--bg:#eef2f7;--sf:#fff;--ink:#14213d;--mut:#5b6b85;--ac:#2a6df4;--on:#fff;--ln:#d5dde9;--tb:#ffe9e0;--ti:#a8421a}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1522;--sf:#172134;--ink:#e8eefb;--mut:#93a3bf;--ac:#6fa0ff;--on:#0e1522;--ln:#2a3850;--tb:#3a2a22;--ti:#ffb799}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding-top:env(safe-area-inset-top,0)}
+header{padding:12px 16px;font-weight:700;font-size:18px;border-bottom:1px solid var(--ln);background:var(--sf)}
+main{flex:1;overflow-y:auto;padding:14px}
+.p{display:none}.p.on{display:block}
+nav{display:flex;background:var(--sf);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0)}
+nav button{flex:1;border:0;background:none;color:var(--mut);padding:12px 4px;font:inherit;font-size:14px}
+nav button.on{color:var(--ac);font-weight:700}
+.m{max-width:88%;padding:10px 13px;margin:8px 0;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.u{margin-left:auto;background:var(--ac);color:var(--on);border-bottom-right-radius:4px}
+.a{background:var(--sf);border:1px solid var(--ln);border-bottom-left-radius:4px}
+.t{display:inline-block;background:var(--tb);color:var(--ti);border-radius:8px;padding:3px 9px;font-size:13px;margin:3px 0}
+#bar{display:flex;gap:8px;padding:10px;background:var(--sf);border-top:1px solid var(--ln)}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px;margin:4px 0 10px}
+#bar input{margin:0}
+button.b{background:var(--ac);color:var(--on);border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700}
+button.g{background:none;border:1px solid var(--ln);color:var(--ink);border-radius:8px;padding:6px 10px;font:inherit}
+.c{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;margin:0 0 10px}
+.c small{color:var(--mut)}label{font-size:14px;color:var(--mut)}
+pre{white-space:pre-wrap;word-wrap:break-word;background:var(--bg);padding:10px;border-radius:8px}
+</style></head><body>
+<header id="h">Chat</header>
+<main>
+<section class="p on" id="chat"><div id="log"><div class="m a">Hi! Tell me a task. I can write files, run code, use your skills, and call your connected apps. First add your free Gemini key in Settings.</div></div></section>
+<section class="p" id="skills"><div id="sl"></div><div class="c"><label>Skill name</label><input id="sn" placeholder="study-notes"><label>Instructions (first line = short description)</label><textarea id="st" rows="5"></textarea><button class="b" onclick="addSkill()">Add skill</button></div></section>
+<section class="p" id="conns"><div id="cl"></div><div class="c"><label>Name</label><input id="cn" placeholder="github"><label>Base URL</label><input id="cu" placeholder="https://api.github.com"><label>Headers (JSON)</label><input id="ch" placeholder='{"Authorization":"Bearer ..."}'><label>What it does</label><input id="cd"><button class="b" onclick="addConn()">Add connector</button></div></section>
+<section class="p" id="files"><div id="fl"></div><pre id="fv" hidden></pre></section>
+<section class="p" id="set"><div class="c"><label>Gemini API key (free at aistudio.google.com)</label><input id="k" type="password"><label>Model</label><input id="md"><button class="b" onclick="saveSet()">Save</button><p><small>Stored only on this phone.</small></p></div></section>
+</main>
+<div id="bar"><input id="in" placeholder="Ask your agent..." enterkeyhint="send"><button class="b" id="go">Send</button></div>
+<nav id="nv"></nav>
+<script>
+const $=i=>document.getElementById(i),L=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},W=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+let S={key:L('key',''),model:L('model','gemini-2.5-flash'),skills:L('skills',[{name:'study-notes',text:'Make short study notes.\nUse bullet points, simple English or Taglish, and end with 3 quiz questions.'}]),conns:L('conns',[]),files:L('files',{})};
+const save=()=>{W('key',S.key);W('model',S.model);W('skills',S.skills);W('conns',S.conns);W('files',S.files)};
+const tabs=[['chat','Chat'],['skills','Skills'],['conns','Connect'],['files','Files'],['set','Settings']];
+$('nv').innerHTML=tabs.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join('');
+function show(t){document.querySelectorAll('.p').forEach(p=>p.classList.toggle('on',p.id==t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));$('h').textContent=tabs.find(x=>x[0]==t)[1];$('bar').style.display=t=='chat'?'flex':'none';draw()}
+$('nv').onclick=e=>e.target.dataset.t&&show(e.target.dataset.t);
+function draw(){
+$('sl').innerHTML=S.skills.map((s,i)=>`<div class="c"><b>${esc(s.name)}</b><br><small>${esc(s.text.split('\n')[0])}</small><br><button class="g" onclick="S.skills.splice(${i},1);save();draw()">Delete</button></div>`).join('')||'<p>No skills yet. Add one below.</p>';
+$('cl').innerHTML=S.conns.map((s,i)=>`<div class="c"><b>${esc(s.name)}</b><br><small>${esc(s.base)} ${esc(s.desc)}</small><br><button class="g" onclick="S.conns.splice(${i},1);save();draw()">Delete</button></div>`).join('')||'<p>No connectors yet. Add one below.</p>';
+const f=Object.keys(S.files);$('fl').innerHTML=f.map(p=>`<div class="c"><b>${esc(p)}</b><br><button class="g" onclick="view('${esc(p)}')">View</button> <button class="g" onclick="dl('${esc(p)}')">Download</button> <button class="g" onclick="delete S.files['${esc(p)}'];save();draw()">Delete</button></div>`).join('')||'<p>Files the agent writes will show up here.</p>';
+$('k').value=S.key;$('md').value=S.model}
+function view(p){$('fv').hidden=false;$('fv').textContent=S.files[p]}
+function dl(p){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([S.files[p]]));a.download=p.split('/').pop();a.click()}
+function addSkill(){const n=$('sn').value.trim(),t=$('st').value.trim();if(!n||!t)return;S.skills.push({name:n,text:t});$('sn').value=$('st').value='';save();draw()}
+function addConn(){const n=$('cn').value.trim(),u=$('cu').value.trim();if(!n||!u)return;S.conns.push({name:n,base:u,headers:$('ch').value.trim()||'{}',desc:$('cd').value.trim()});['cn','cu','ch','cd'].forEach(i=>$(i).value='');save();draw()}
+function saveSet(){S.key=$('k').value.trim();S.model=$('md').value.trim()||'gemini-2.5-flash';save();alert('Saved')}
+const fn=(name,description,props,req)=>({type:'function',function:{name,description,parameters:{type:'object',properties:props,required:req}}});
+const str={type:'string'};
+const TOOLS=[fn('write_file','Create or overwrite a file',{path:str,content:str},['path','content']),fn('read_file','Read a file',{path:str},['path']),fn('list_files','List files',{},[]),fn('load_skill','Load a skill instructions by name',{name:str},['name']),fn('call_connector','Call a connected app API',{name:str,method:str,path:str,body:str},['name','path']),fn('fetch_url','Fetch a web page or API (may fail if the site blocks browsers)',{url:str},['url']),fn('run_js','Run JavaScript and return the result (asks user first)',{code:str},['code'])];
+async function tool(n,a){try{
+if(n=='write_file'){S.files[a.path]=a.content;save();draw();return 'saved '+a.path}
+if(n=='read_file')return S.files[a.path]??'file not found';
+if(n=='list_files')return Object.keys(S.files).join('\n')||'(none)';
+if(n=='load_skill')return (S.skills.find(s=>s.name==a.name)||{text:'skill not found'}).text;
+if(n=='fetch_url'){const r=await fetch(a.url);return (await r.text()).slice(0,8000)}
+if(n=='call_connector'){const c=S.conns.find(x=>x.name==a.name);if(!c)return 'connector not found';const r=await fetch(c.base.replace(/\/$/,'')+'/'+a.path.replace(/^\//,''),{method:(a.method||'GET').toUpperCase(),headers:JSON.parse(c.headers||'{}'),body:a.body||undefined});return (await r.text()).slice(0,8000)}
+if(n=='run_js'){if(!confirm('Run this code?\n\n'+a.code))return 'User denied.';return String(await (new Function('return (async()=>{'+a.code+'})()'))())}
+return 'unknown tool'}catch(e){return 'error: '+e.message}}
+const sys=()=>'You are a personal agent running as an app on an Android phone. Work step by step with tools until done, then reply briefly.\nSkills (use load_skill first):\n'+(S.skills.map(s=>'- '+s.name+': '+s.text.split('\n')[0]).join('\n')||'(none)')+'\nConnectors:\n'+(S.conns.map(c=>'- '+c.name+': '+c.desc).join('\n')||'(none)');
+const msgs=[];
+function add(c,t){const d=document.createElement('div');d.className=t=='t'?'':'m '+t;if(t=='t'){d.innerHTML='<span class="t">'+esc(c)+'</span>'}else d.textContent=c;$('log').appendChild(d);d.scrollIntoView({block:'end'})}
+async function send(){const q=$('in').value.trim();if(!q)return;if(!S.key){add('Add your Gemini key in Settings first.','a');return}
+$('in').value='';add(q,'u');msgs.push({role:'user',content:q});$('go').disabled=true;
+try{for(let i=0;i<15;i++){
+const r=await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:S.model,messages:[{role:'system',content:sys()},...msgs],tools:TOOLS})});
+if(!r.ok)throw new Error((await r.text()).slice(0,300));
+const m=(await r.json()).choices[0].message;msgs.push(m);
+if(!m.tool_calls||!m.tool_calls.length){add(m.content||'(done)','a');break}
+for(const c of m.tool_calls){add(c.function.name,'t');msgs.push({role:'tool',tool_call_id:c.id,content:await tool(c.function.name,JSON.parse(c.function.arguments||'{}'))})}}
+}catch(e){add('Error: '+e.message,'a')}
+$('go').disabled=false}
+$('go').onclick=send;$('in').onkeydown=e=>{if(e.key=='Enter')send()};
+show('chat');
+</script></body></html>
